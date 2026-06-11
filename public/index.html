@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Magazine Nandre — Melhores Descontos</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #0f0f13;
+    --surface: #18181f;
+    --surface2: #22222c;
+    --border: #2e2e3a;
+    --accent: #e6007e;
+    --green: #00c48c;
+    --whatsapp: #25D366;
+    --text: #f0f0f5;
+    --muted: #8888a0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; }
+  .logo span { color: var(--accent); }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 28px 20px; }
+
+  .filters {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 28px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+
+  .filter-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 140px; }
+  .filter-group label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+
+  select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    width: 100%;
+    cursor: pointer;
+  }
+  select:focus { border-color: var(--accent); }
+
+  .btn {
+    padding: 10px 22px;
+    border-radius: 8px;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #cc006e; }
+  .btn-primary:disabled { background: #444; cursor: not-allowed; }
+  .btn-wpp { background: var(--whatsapp); color: #fff; display: flex; align-items: center; gap: 7px; }
+  .btn-wpp:hover { background: #1db954; }
+  .btn-copy { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-copy:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-copy.ok { border-color: var(--green); color: var(--green); }
+
+  .status { font-size: 13px; color: var(--muted); margin-bottom: 16px; min-height: 20px; }
+  .status b { color: var(--text); }
+
+  .loader-wrap { display: flex; align-items: center; gap: 10px; }
+  .loader { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+  .card-img { background: #fff; height: 170px; display: flex; align-items: center; justify-content: center; position: relative; }
+  .card-img img { max-height: 150px; max-width: 90%; object-fit: contain; }
+  .badge {
+    position: absolute; top: 8px; right: 8px;
+    background: var(--accent); color: #fff;
+    font-size: 11px; font-weight: 700;
+    padding: 3px 7px; border-radius: 5px;
+  }
+
+  .card-body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .card-name { font-size: 13px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .prices { display: flex; align-items: baseline; gap: 8px; }
+  .price-old { font-size: 12px; color: var(--muted); text-decoration: line-through; }
+  .price-new { font-size: 20px; font-weight: 700; color: var(--green); font-family: 'Syne', sans-serif; }
+
+  .card-actions { margin-top: auto; padding-top: 8px; }
+  .card-actions .btn { width: 100%; padding: 9px; font-size: 12px; }
+
+  /* Modal */
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+  .overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal-head { padding: 22px 22px 0; display: flex; justify-content: space-between; align-items: center; }
+  .modal-head h3 { font-family: 'Syne', sans-serif; font-size: 17px; }
+  .modal-close { background: var(--surface2); border: 1px solid var(--border); border-radius: 7px; color: var(--muted); width: 30px; height: 30px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .modal-close:hover { color: var(--text); }
+
+  .modal-body { padding: 20px; }
+
+  .toggle-edit { background: transparent; border: 1px dashed var(--border); border-radius: 7px; color: var(--muted); padding: 5px 12px; font-size: 12px; cursor: pointer; margin-bottom: 10px; font-family: 'Inter', sans-serif; }
+  .toggle-edit:hover { color: var(--text); }
+
+  .msg-preview {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; font-size: 13px;
+    line-height: 1.7; white-space: pre-wrap; margin-bottom: 14px;
+  }
+  .msg-edit {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; font-size: 13px; color: var(--text);
+    font-family: 'Inter', sans-serif; resize: vertical; min-height: 160px;
+    line-height: 1.6; outline: none; display: none; margin-bottom: 14px;
+  }
+  .msg-edit:focus { border-color: var(--accent); }
+
+  .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .modal-actions .btn { flex: 1; min-width: 120px; justify-content: center; }
+
+  .hint { font-size: 11px; color: var(--muted); text-align: center; margin-top: 10px; }
+
+  .empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty .icon { font-size: 42px; margin-bottom: 12px; }
+  .empty h3 { font-family: 'Syne', sans-serif; color: var(--text); margin-bottom: 6px; }
+
+  .error-box { background: rgba(230,0,126,0.1); border: 1px solid rgba(230,0,126,0.3); border-radius: 10px; padding: 14px; font-size: 13px; color: #ff6b9d; margin-bottom: 18px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Nandre<span>Promos</span></div>
+  <div style="font-size:12px;color:var(--muted)">🏪 magazineNandre</div>
+</header>
+
+<div class="container">
+
+  <div class="filters">
+    <div class="filter-group">
+      <label>Categoria</label>
+      <select id="categoria">
+        <option value="">Todas</option>
+        <option value="celulares">📱 Celulares</option>
+        <option value="tvs">📺 TVs</option>
+        <option value="informatica">💻 Informática</option>
+        <option value="eletrodomesticos">🏠 Eletrodomésticos</option>
+        <option value="games">🎮 Games</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Desconto mínimo</label>
+      <select id="desconto">
+        <option value="0">Qualquer desconto</option>
+        <option value="10">≥ 10%</option>
+        <option value="20" selected>≥ 20%</option>
+        <option value="30">≥ 30%</option>
+        <option value="40">≥ 40%</option>
+        <option value="50">≥ 50%</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" id="btn-buscar" onclick="buscar()">⚡ Buscar</button>
+  </div>
+
+  <div class="status" id="status"></div>
+  <div id="error"></div>
+  <div class="grid" id="grid">
+    <div class="empty" style="grid-column:1/-1">
+      <div class="icon">🏷️</div>
+      <h3>Pronto para buscar</h3>
+      <p>Escolha uma categoria e clique em Buscar</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>📲 Mensagem WhatsApp</h3>
+      <button class="modal-close" onclick="fechar()">✕</button>
+    </div>
+    <div class="modal-body">
+      <button class="toggle-edit" onclick="toggleEdit()">✏️ Editar mensagem</button>
+      <div class="msg-preview" id="msg-preview"></div>
+      <textarea class="msg-edit" id="msg-edit"></textarea>
+      <div class="modal-actions">
+        <button class="btn btn-copy" id="btn-copy" onclick="copiar()">📋 Copiar</button>
+        <button class="btn btn-wpp" onclick="abrirWpp()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.125.557 4.126 1.534 5.866L.054 23.429a.5.5 0 0 0 .611.614l5.703-1.497A11.95 11.95 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22a9.95 9.95 0 0 1-5.073-1.382l-.363-.217-3.757.986.998-3.67-.237-.378A9.953 9.953 0 0 1 2 12C2 6.478 6.478 2 12 2s10 4.478 10 10-4.478 10-10 10z"/></svg>
+          Abrir no WhatsApp
+        </button>
+      </div>
+      <p class="hint">O WhatsApp abre com a mensagem pronta — você escolhe o grupo para enviar.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+let editando = false;
+
+async function buscar() {
+  const btn = document.getElementById('btn-buscar');
+  const status = document.getElementById('status');
+  const grid = document.getElementById('grid');
+  const errorDiv = document.getElementById('error');
+
+  const categoria = document.getElementById('categoria').value;
+  const desconto = document.getElementById('desconto').value;
+
+  btn.disabled = true;
+  errorDiv.innerHTML = '';
+  status.innerHTML = '<div class="loader-wrap"><div class="loader"></div><span>Buscando promoções...</span></div>';
+  grid.innerHTML = '';
+
+  try {
+    const url = `/api/produtos?categoria=${categoria}&desconto_min=${desconto}`;
+    const resp = await fetch(url);
+    const data = await resp.json();
+
+    if (!resp.ok) throw new Error(data.error || 'Erro ao buscar');
+
+    const { produtos, total } = data;
+
+    if (!produtos || produtos.length === 0) {
+      status.innerHTML = 'Nenhum produto encontrado. Tente outra categoria ou reduza o desconto mínimo.';
+      return;
+    }
+
+    status.innerHTML = `<b>${total}</b> produtos encontrados`;
+    renderGrid(produtos);
+
+  } catch (err) {
+    status.innerHTML = '';
+    errorDiv.innerHTML = `<div class="error-box">⚠️ ${err.message}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderGrid(produtos) {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  produtos.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="card-img">
+        <img src="${p.imagem}" alt="${p.nome}" onerror="this.parentElement.innerHTML='<span style=font-size:40px>📦</span>'">
+        ${p.desconto > 0 ? `<div class="badge">-${p.desconto}%</div>` : ''}
+      </div>
+      <div class="card-body">
+        <div class="card-name">${p.nome}</div>
+        <div class="prices">
+          ${p.precoOriginal > p.preco ? `<span class="price-old">R$ ${p.precoOriginal.toFixed(2).replace('.',',')}</span>` : ''}
+          <span class="price-new">R$ ${p.preco.toFixed(2).replace('.',',')}</span>
+        </div>
+        <div class="card-actions">
+          <button class="btn btn-primary" onclick='abrirModal(${JSON.stringify(p).replace(/'/g,"&#39;")})'>📲 Gerar mensagem</button>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function gerarMensagem(p) {
+  const novo = `R$ ${p.preco.toFixed(2).replace('.', ',')}`;
+  const orig = p.precoOriginal > p.preco ? `R$ ${p.precoOriginal.toFixed(2).replace('.', ',')}` : null;
+  let msg = `🔥 *PROMOÇÃO IMPERDÍVEL!*\n\n`;
+  msg += `📦 *${p.nome}*\n\n`;
+  if (orig) {
+    msg += `~~De: ${orig}~~\n`;
+    msg += `💰 *Por: ${novo}*\n`;
+  } else {
+    msg += `💰 *${novo}*\n`;
+  }
+  if (p.desconto > 0) msg += `🏷️ *${p.desconto}% de desconto!*\n`;
+  msg += `\n🛒 Compre aqui 👉 ${p.link}\n`;
+  msg += `\n_Promoção por tempo limitado!_ ⏰`;
+  return msg;
+}
+
+function abrirModal(produto) {
+  window._produtoAtual = produto;
+  editando = false;
+  const msg = gerarMensagem(produto);
+  document.getElementById('msg-preview').textContent = msg;
+  document.getElementById('msg-edit').value = msg;
+  document.getElementById('msg-preview').style.display = 'block';
+  document.getElementById('msg-edit').style.display = 'none';
+  document.querySelector('.toggle-edit').textContent = '✏️ Editar mensagem';
+  document.getElementById('btn-copy').textContent = '📋 Copiar';
+  document.getElementById('btn-copy').className = 'btn btn-copy';
+  document.getElementById('overlay').classList.add('open');
+}
+
+function fechar() { document.getElementById('overlay').classList.remove('open'); }
+
+function getMensagem() {
+  return editando
+    ? document.getElementById('msg-edit').value
+    : document.getElementById('msg-preview').textContent;
+}
+
+function toggleEdit() {
+  editando = !editando;
+  const preview = document.getElementById('msg-preview');
+  const edit = document.getElementById('msg-edit');
+  const btn = document.querySelector('.toggle-edit');
+  if (editando) {
+    edit.value = preview.textContent;
+    preview.style.display = 'none';
+    edit.style.display = 'block';
+    edit.focus();
+    btn.textContent = '👁️ Ver preview';
+  } else {
+    preview.textContent = edit.value;
+    preview.style.display = 'block';
+    edit.style.display = 'none';
+    btn.textContent = '✏️ Editar mensagem';
+  }
+}
+
+function copiar() {
+  navigator.clipboard.writeText(getMensagem()).then(() => {
+    const btn = document.getElementById('btn-copy');
+    btn.textContent = '✅ Copiado!';
+    btn.className = 'btn btn-copy ok';
+    setTimeout(() => {
+      btn.textContent = '📋 Copiar';
+      btn.className = 'btn btn-copy';
+    }, 2500);
+  });
+}
+
+function abrirWpp() {
+  window.open(`https://wa.me/?text=${encodeURIComponent(getMensagem())}`, '_blank');
+}
+
+document.getElementById('overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('overlay')) fechar();
+});
+</script>
+</body>
+</html>
