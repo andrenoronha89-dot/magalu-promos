@@ -3,7 +3,7 @@ const https = require('https');
 const path = require('path');
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.use((req, res, next) => {
@@ -16,7 +16,7 @@ const STORE_BASE = `https://www.magazinevoce.com.br/magazine${STORE_ID}`;
 
 let produtosCache = {};
 
-function httpsGet(urlStr, extraHeaders = {}) {
+function httpsGet(urlStr) {
   return new Promise((resolve, reject) => {
     const url = new URL(urlStr);
     const options = {
@@ -24,11 +24,20 @@ function httpsGet(urlStr, extraHeaders = {}) {
       path: url.pathname + url.search,
       method: 'GET',
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
         'Accept-Language': 'pt-BR,pt;q=0.9',
         'Accept-Encoding': 'identity',
-        ...extraHeaders
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
+        'Sec-Ch-Ua': '"Chromium";v="124", "Google Chrome";v="124"',
+        'Sec-Ch-Ua-Mobile': '?0',
+        'Sec-Ch-Ua-Platform': '"Windows"',
+        'Sec-Fetch-Dest': 'document',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'none',
+        'Sec-Fetch-User': '?1',
+        'Upgrade-Insecure-Requests': '1',
       }
     };
     const req = https.request(options, (res) => {
@@ -36,14 +45,14 @@ function httpsGet(urlStr, extraHeaders = {}) {
         const loc = res.headers.location.startsWith('http')
           ? res.headers.location
           : `https://${url.hostname}${res.headers.location}`;
-        return httpsGet(loc, extraHeaders).then(resolve).catch(reject);
+        return httpsGet(loc).then(resolve).catch(reject);
       }
       let data = '';
       res.on('data', chunk => data += chunk);
       res.on('end', () => resolve({ status: res.statusCode, body: data }));
     });
     req.on('error', reject);
-    req.setTimeout(20000, () => { req.destroy(); reject(new Error('Timeout')); });
+    req.setTimeout(25000, () => { req.destroy(); reject(new Error('Timeout')); });
     req.end();
   });
 }
@@ -71,13 +80,9 @@ function extrairProdutos(body) {
       ? Math.round(((precoOriginal - preco) / precoOriginal) * 100)
       : parseFloat(p.price?.discount || 0);
 
-    // Corrige URL: remove prefixo duplicado magazinenandre/
     let slug = p.url || p.slug || '';
-    slug = slug.replace(/^\/?(magazine[^/]+\/)/i, ''); // remove magazine.../
-    slug = slug.replace(/^\//, ''); // remove / inicial
-
+    slug = slug.replace(/^\/?(magazine[^/]+\/)/i, '').replace(/^\//, '');
     const link = slug ? `${STORE_BASE}/${slug}` : STORE_BASE;
-
     const imagem = p.images?.[0]?.url || p.thumbnail || p.image || '';
 
     return {
@@ -113,6 +118,7 @@ app.get('/api/produtos', async (req, res) => {
       try {
         const url = `${STORE_BASE}/busca/?q=${encodeURIComponent(q)}&sort=discount:desc`;
         const resp = await httpsGet(url);
+        console.log(`${q}: status=${resp.status} tamanho=${resp.body.length}`);
         const prods = extrairProdutos(resp.body);
         console.log(`${q}: ${prods.length} produtos`);
         todos = todos.concat(prods);
@@ -135,6 +141,17 @@ app.get('/api/produtos', async (req, res) => {
   } catch (err) {
     console.error('Erro:', err);
     res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/debug', async (req, res) => {
+  try {
+    const url = `${STORE_BASE}/busca/?q=celular&sort=discount:desc`;
+    const resp = await httpsGet(url);
+    const hasNext = resp.body.includes('__NEXT_DATA__');
+    res.json({ status: resp.status, hasNext, tamanho: resp.body.length });
+  } catch (e) {
+    res.json({ error: e.message });
   }
 });
 
